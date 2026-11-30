@@ -1,18 +1,17 @@
 #!/usr/bin/env python3
 """Remove date-based Reel folders older than the configured retention period.
 
-The default is a dry run. Set --execute to delete files. Only ISO-date
-folders directly below videos/ are considered; today's and recent folders
-are always retained. The script never follows symlinks.
+The default is a dry run. Set --execute to delete files. Only strict YYYY-MM-DD
+folders directly below videos/ are considered; recent folders are retained.
+The script never follows symlinks.
 """
 from __future__ import annotations
 
 import argparse
+import re
 import shutil
 from datetime import date, timedelta
 from pathlib import Path
-
-DATE_FORMAT = "%Y-%m-%d"
 
 
 def parse_args() -> argparse.Namespace:
@@ -30,6 +29,8 @@ def parse_args() -> argparse.Namespace:
 
 def eligible_date_folder(path: Path, cutoff: date) -> bool:
     if path.is_symlink() or not path.is_dir():
+        return False
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", path.name):
         return False
     try:
         folder_date = date.fromisoformat(path.name)
@@ -68,14 +69,14 @@ def main() -> int:
         return 0
 
     for folder in candidates:
-        file_count = sum(1 for item in folder.rglob("*") if item.is_file() and not item.is_symlink())
-        size_bytes = sum(item.stat().st_size for item in folder.rglob("*")
-                         if item.is_file() and not item.is_symlink())
+        files = [item for item in folder.rglob("*")
+                 if item.is_file() and not item.is_symlink()]
+        size_bytes = sum(item.stat().st_size for item in files)
         if args.execute:
             shutil.rmtree(folder)
-            print(f"Deleted {folder} ({file_count} files, {size_bytes:,} bytes)")
+            print(f"Deleted {folder} ({len(files)} files, {size_bytes:,} bytes)")
         else:
-            print(f"Would delete {folder} ({file_count} files, {size_bytes:,} bytes)")
+            print(f"Would delete {folder} ({len(files)} files, {size_bytes:,} bytes)")
 
     if not args.execute:
         print("Dry run only. Re-run with --execute to remove the listed folders.")
