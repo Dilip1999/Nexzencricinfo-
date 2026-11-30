@@ -63,3 +63,21 @@ python cricket_agent.py
 - The caption is AI-generated and can be wrong. Verify scores, dates, player names, and tournament status against reliable sources.
 - This version generates text only: no image generation, image hosting, or Instagram publishing.
 - The next stage can add branded post graphics and Meta's official Instagram publishing API after the Instagram account is set up as a Creator/Business account and the required permissions and credentials are configured.
+
+
+## Generated Reel video retention
+
+Generated Reel MP4s are stored under `videos/YYYY-MM-DD/<slot>/reel.mp4`.
+The **Purge Old Reel Videos** workflow keeps the latest 30 calendar days and
+runs daily at **00:30 IST**. It only considers strict date-named folders directly
+inside `videos/`; unrelated files and directories are left untouched.
+
+You can also run the workflow manually from **Actions → Purge Old Reel Videos**.
+Manual runs are dry-run by default. Set **execute** to true only after reviewing
+the folders listed in the run log. The retention window can be changed with
+`retention_days`.
+
+The purge removes expired files from the current branch tree by creating a Git
+commit. It does **not** erase those MP4 blobs from earlier Git history, so it
+does not by itself reclaim all historical repository storage. Rewriting Git
+history would be a separate, disruptive maintenance operation.
