@@ -68,16 +68,17 @@ python cricket_agent.py
 ## Generated Reel video retention
 
 Generated Reel MP4s are stored under `videos/YYYY-MM-DD/<slot>/reel.mp4`.
-The **Purge Old Reel Videos** workflow keeps the latest 30 calendar days and
-runs daily at **00:30 IST**. It only considers strict date-named folders directly
-inside `videos/`; unrelated files and directories are left untouched.
+The **Purge Old Reel Videos** workflow checks daily at **00:30 IST** and uses a
+30-calendar-day retention window by default. It deletes only an expired slot's
+`reel.mp4` when the exact date/slot has a matching entry in
+`posted.json` → `published_reels`. Unpublished Reels are preserved, as are
+other files, unrelated folders, and recent videos.
 
 You can also run the workflow manually from **Actions → Purge Old Reel Videos**.
 Manual runs are dry-run by default. Set **execute** to true only after reviewing
-the folders listed in the run log. The retention window can be changed with
-`retention_days`.
+the run log. The retention window can be changed with `retention_days`.
 
-The purge removes expired files from the current branch tree by creating a Git
-commit. It does **not** erase those MP4 blobs from earlier Git history, so it
-does not by itself reclaim all historical repository storage. Rewriting Git
+The purge removes expired MP4 files from the current branch tree by creating a
+Git commit. It does **not** erase those MP4 blobs from earlier Git history, so
+it does not by itself reclaim all historical repository storage. Rewriting Git
 history would be a separate, disruptive maintenance operation.
