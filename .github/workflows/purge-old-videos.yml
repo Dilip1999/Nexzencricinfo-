@@ -40,6 +40,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Test purge safeguards
+        run: python -m unittest discover -s tests -p "test_purge_old_videos.py" -v
+
       - name: Preview and purge expired video folders
         env:
           RETENTION_DAYS: ${{ inputs.retention_days || 30 }}
