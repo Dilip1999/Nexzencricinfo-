@@ -1,0 +1,67 @@
+name: Purge Old Reel Videos
+
+on:
+  schedule:
+    # 00:30 India Standard Time (19:00 UTC on the previous day)
+    - cron: "0 19 * * *"
+  workflow_dispatch:
+    inputs:
+      retention_days:
+        description: "Number of calendar days of videos to keep"
+        required: true
+        type: number
+        default: 30
+      execute:
+        description: "Actually delete expired folders (unchecked = dry run)"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+# Share the publisher's concurrency group to avoid racing a publish/commit.
+concurrency:
+  group: nexzen-cricket-publisher
+  cancel-in-progress: false
+
+jobs:
+  purge-old-videos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Preview and purge expired video folders
+        env:
+          RETENTION_DAYS: \${{ inputs.retention_days || 30 }}
+          EVENT_NAME: \${{ github.event_name }}
+          EXECUTE_MANUAL: \${{ inputs.execute || false }}
+        run: |
+          echo "Retention policy: keep the latest $RETENTION_DAYS calendar days."
+          if [ "$EVENT_NAME" = "schedule" ] || [ "$EXECUTE_MANUAL" = "true" ]; then
+            python scripts/purge_old_videos.py --retention-days "$RETENTION_DAYS" --execute
+          else
+            python scripts/purge_old_videos.py --retention-days "$RETENTION_DAYS"
+          fi
+
+      - name: Commit expired video folder removals
+        if: github.event_name == 'schedule' || inputs.execute == true
+        run: |
+          git add -A videos/
+          if git diff --cached --quiet; then
+            echo "No expired video folders to remove."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Purge expired generated Reel videos"
+            git push
+          fi
