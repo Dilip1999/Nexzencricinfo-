@@ -42,15 +42,16 @@ jobs:
 
       - name: Preview and purge expired video folders
         env:
-          RETENTION_DAYS: \${{ inputs.retention_days || 30 }}
-          EVENT_NAME: \${{ github.event_name }}
-          EXECUTE_MANUAL: \${{ inputs.execute || false }}
+          RETENTION_DAYS: ${{ inputs.retention_days || 30 }}
+          EVENT_NAME: ${{ github.event_name }}
+          EXECUTE_MANUAL: ${{ inputs.execute || false }}
         run: |
+          IST_TODAY=$(TZ=Asia/Kolkata date +%F)
           echo "Retention policy: keep the latest $RETENTION_DAYS calendar days."
           if [ "$EVENT_NAME" = "schedule" ] || [ "$EXECUTE_MANUAL" = "true" ]; then
-            python scripts/purge_old_videos.py --retention-days "$RETENTION_DAYS" --execute
+            python scripts/purge_old_videos.py --retention-days "$RETENTION_DAYS" --today "$IST_TODAY" --execute
           else
-            python scripts/purge_old_videos.py --retention-days "$RETENTION_DAYS"
+            python scripts/purge_old_videos.py --retention-days "$RETENTION_DAYS" --today "$IST_TODAY"
           fi
 
       - name: Commit expired video folder removals
