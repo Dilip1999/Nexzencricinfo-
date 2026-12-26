@@ -1,10 +1,6 @@
 name: Daily Cricket News and Instagram
 
 on:
-  schedule:
-    - cron: "30 6 * * *" # 11:30 AM IST
-    - cron: "30 11 * * *" # 4:30 PM IST
-    - cron: "30 16 * * *" # 9:30 PM IST
   workflow_dispatch:
     inputs:
       publishing_mode:
@@ -105,7 +101,7 @@ jobs:
             echo "Skipping Instagram publishing because no complete carousel was generated."
           fi
       - name: Install FFmpeg for Reel rendering
-        if: (github.event_name == 'schedule' || inputs.publishing_mode == 'reels') && steps.carousel.outputs.ready == 'true'
+        if: false
         run: |
           sudo apt-get update
           sudo apt-get install --yes ffmpeg
@@ -150,7 +146,7 @@ jobs:
         run: python publish_instagram.py
       - name: Publish Instagram Reel
         id: instagram_reel
-        if: (github.event_name == 'schedule' || inputs.publishing_mode == 'reels') && vars.ENABLE_INSTAGRAM_PUBLISH == 'true' && steps.carousel.outputs.ready == 'true'
+        if: false
         env:
           INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
           INSTAGRAM_USER_ID: ${{ vars.INSTAGRAM_USER_ID }}
